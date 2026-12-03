@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — Direction B "Signal Path" (docs/portfolio-design-direction.md §5.1, §9.1).
+ * Colour is semantic: amber (`act`) means "you can act on this", blue (`data`) means
+ * "data moving through a system". Contrast ratios are recorded in the design doc.
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #10171d;
+  --surface: #172028;
+  --raised: #1d2832;
+  --line: #2a3946;
+  --line-strong: #5a6e7f;
+  --ink: #e4eaee;
+  --ink-muted: #93a1ac;
+  --act: #f2b54e;
+  --on-act: #10171d;
+  --data: #7db8f0;
+  --ok: #6fd3a0;
+  --fault: #f07a6e;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f3f5f6;
+  --surface: #ffffff;
+  --raised: #eaeef0;
+  --line: #d5dce0;
+  --line-strong: #748189;
+  --ink: #111a21;
+  --ink-muted: #55636e;
+  --act: #8a5800;
+  --on-act: #ffffff;
+  --data: #1d5c9e;
+  --ok: #1e7a4e;
+  --fault: #b3362b;
+}
+
+/* Only project tokens exist as colours, so stray palette values can't creep in. */
+@theme {
+  --color-*: initial;
+
+  --radius-tag: 2px;
+  --radius-control: 6px;
+  --radius-card: 12px;
+
+  --breakpoint-xs: 30rem;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Type scale (Archivo; 16px root). Width axis is applied with the font-wide utilities. */
+  --text-display-xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  --text-display-xl--line-height: 1.02;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.015em;
+  --text-h2: 1.75rem;
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 1.3125rem;
+  --text-h3--line-height: 1.25;
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.6;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-act: var(--act);
+  --color-on-act: var(--on-act);
+  --color-data: var(--data);
+  --color-ok: var(--ok);
+  --color-fault: var(--fault);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* Archivo's width axis: expanded display type is the site's typographic signature. */
+@utility font-wide {
+  font-variation-settings: "wdth" 125;
+}
+@utility font-semiwide {
+  font-variation-settings: "wdth" 112;
+}
+
+/* Page container: max 1200px content with fluid side margins. */
+@utility page-container {
+  width: 100%;
+  max-width: calc(75rem + 2 * clamp(1rem, 5vw, 4rem));
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 5vw, 4rem);
+}
+
+/* Faint dot grid, used only inside figures so it reads as "this is a drawing". */
+@utility drawing-canvas {
+  background-color: var(--surface);
+  background-image: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-variant-numeric: tabular-nums;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--act);
+    color: var(--on-act);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--act);
+    outline-offset: 3px;
+  }
+
+  /* The modal menu owns scrolling while it is open. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Header hairline appears once the page scrolls (scroll-driven, no JavaScript). */
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-hairline linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 4rem;
+  }
+}
+
+@keyframes header-hairline {
+  from {
+    border-bottom-color: transparent;
+  }
+  to {
+    border-bottom-color: var(--line);
+  }
+}
+
+/* Mobile menu sheet: slides in from the right; instant under reduced motion. */
+.menu-sheet {
+  transition:
+    transform 200ms var(--ease-standard),
+    opacity 200ms var(--ease-standard),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+  transform: translateX(100%);
+  opacity: 0;
+}
+.menu-sheet[open] {
+  transform: translateX(0);
+  opacity: 1;
+}
+@starting-style {
+  .menu-sheet[open] {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+.menu-sheet::backdrop {
+  background-color: rgb(0 0 0 / 0.5);
+}
+
+/*
+ * Diagram trace on hover or focus (cards and figures). The amber path draws along the flow,
+ * one edge after another; it retracts quickly when the pointer or focus leaves.
+ */
+.trace-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 120ms var(--ease-standard);
+}
+.trace-fade {
+  opacity: 0;
+  transition: opacity 120ms var(--ease-standard);
+}
+:is(.group:hover, .group:focus-within) .trace-draw {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 220ms var(--ease-standard) calc(var(--trace-index, 0) * 160ms);
+}
+:is(.group:hover, .group:focus-within) .trace-fade {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-standard) calc(var(--trace-index, 0) * 160ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace-draw,
+  .trace-fade,
+  :is(.group:hover, .group:focus-within) :is(.trace-draw, .trace-fade) {
+    transition: none !important;
+  }
+}
+
+/*
+ * Catalogue filter change: the result list cross-fades (React <ViewTransition>, design doc §11).
+ * Browsers without the View Transitions API simply swap the content.
+ */
+::view-transition-old(.catalogue-results) {
+  animation: 120ms var(--ease-standard) both fade-out;
+}
+::view-transition-new(.catalogue-results) {
+  animation: 180ms var(--ease-standard) 60ms both fade-in;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/*
+ * Scroll reveal: content eases up as it enters the viewport. Pure CSS (scroll-driven
+ * animation), so it costs no JavaScript and never blocks reading. The range is a fixed
+ * distance, not a share of the element, so tall blocks are fully visible quickly.
+ * Browsers without scroll timelines, and anyone who prefers reduced motion, see the
+ * content immediately.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0 entry 9rem;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/*
+ * Hero diagram intro: the request path draws in amber once on load (TracedDiagram).
+ * Delays are set inline per segment. Plain keyframes, so no animation library ships.
+ */
+.intro-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 220ms ease-in-out forwards;
+}
+.intro-fade {
+  opacity: 0;
+  animation: intro-fade 220ms ease-in-out forwards;
+}
+.intro-fade-quick {
+  animation-duration: 180ms;
+}
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-fade {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-draw,
+  .intro-fade {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}

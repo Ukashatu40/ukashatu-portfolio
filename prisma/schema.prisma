@@ -1,0 +1,179 @@
+// Portfolio content and the admin's own records.
+// Content tables keep an explicit `position` so the admin can reorder lists.
+// Deeply nested project parts (architecture, implementation details, images) are JSON,
+// validated by the zod schemas in src/lib/content/schema.ts on every write.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// The single profile row (id = 1): who the site is about, hero and about copy.
+model Profile {
+  id               Int      @id @default(1)
+  name             String
+  role             String
+  focus            String
+  description      String
+  location         String?
+  availability     String?
+  resumeUrl        String?
+  heroHeadline     String
+  heroIntro        String
+  aboutParagraphs  String[]
+  portraitSrc      String?
+  portraitAlt      String?
+  portraitWidth    Int?
+  portraitHeight   Int?
+  /// Bumped on every content change; shown as "Last updated" in the footer.
+  contentUpdatedAt DateTime @default(now())
+}
+
+model ContactLink {
+  id       String @id @default(cuid())
+  kind     String
+  label    String
+  handle   String
+  href     String
+  position Int
+}
+
+model Principle {
+  id       String @id @default(cuid())
+  title    String
+  body     String
+  position Int
+}
+
+model FocusArea {
+  id           String   @id @default(cuid())
+  title        String
+  body         String
+  projectSlugs String[]
+  position     Int
+}
+
+model Organisation {
+  id           String   @id @default(cuid())
+  name         String
+  projectSlugs String[]
+  position     Int
+  roles        Role[]
+}
+
+model Role {
+  id             String       @id @default(cuid())
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  organisationId String
+  title          String
+  start          String
+  /// Null while the role is current.
+  end            String?
+  location       String
+  highlights     String[]
+  position       Int
+
+  @@index([organisationId])
+}
+
+model Education {
+  id            String @id @default(cuid())
+  institution   String
+  qualification String
+  location      String
+  start         String
+  end           String
+  position      Int
+}
+
+model Certification {
+  id       String  @id @default(cuid())
+  name     String
+  issuer   String
+  url      String?
+  position Int
+}
+
+model Project {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  /// Unpublished projects are hidden from the public site and the sitemap.
+  published            Boolean  @default(true)
+  featured             Boolean  @default(false)
+  position             Int
+  title                String
+  shortDescription     String
+  fullDescription      String[]
+  kind                 String
+  year                 Int
+  primaryCategory      String?
+  categories           String[]
+  provenance           String?
+  provenanceNote       String?
+  authorRole           String?
+  inProgress           Boolean  @default(false)
+  repositoryUrl        String?
+  liveUrl              String?
+  liveNote             String?
+  technologies         String[]
+  programmingLanguages String[]
+  frameworks           String[]
+  databases            String[]
+  messaging            String[]
+  infrastructure       String[]
+  developerTools       String[]
+  integrations         String[]
+  engineeringConcepts  String[]
+  keyFeatures          String[]
+  problem              String?
+  solution             String?
+  limitations          String[]
+  confidentialityNotes String?
+  coverImage           Json?
+  screenshots          Json     @default("[]")
+  relatedRepositories  Json     @default("[]")
+  relatedProjects      Json     @default("[]")
+  architecture         Json?
+  challenges           Json     @default("[]")
+  engineeringDecisions Json     @default("[]")
+  testing              Json?
+  deployment           Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([published, position])
+}
+
+/// Admin sessions. Only a SHA-256 hash of the token is stored, so a database leak
+/// doesn't hand out working sessions.
+model AdminSession {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  githubId    String
+  githubLogin String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  userAgent   String?
+
+  @@index([expiresAt])
+}
+
+/// Every admin write and every sign-in attempt.
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  actor    String
+  action   String
+  entity   String
+  entityId String?
+  summary  String
+  before   Json?
+  after    Json?
+
+  @@index([at])
+  @@index([entity, entityId])
+}
