@@ -6,7 +6,7 @@ import { signOutAction } from "@/app/admin/actions";
 import { TAccountMark } from "@/components/brand/TAccountMark";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { requireAdmin } from "@/lib/auth/admin";
+import { getAdmin } from "@/lib/auth/admin";
 
 const navItems = [
   { href: "/admin", label: "Dashboard" },
@@ -21,17 +21,25 @@ const navItems = [
   { href: "/admin/activity", label: "Activity" },
 ] as const;
 
-/** Signed-in frame. The session check happens here and again in every page and action. */
-async function Shell({ children }: { children: React.ReactNode }) {
-  const admin = await requireAdmin();
+/** Who is signed in. Request data, so it streams in after the static frame. */
+async function SignedInAs() {
+  const admin = await getAdmin();
+  return admin ? <span className="hidden text-caption text-ink-muted sm:inline">Signed in as {admin.login}</span> : null;
+}
+
+/**
+ * The admin frame is static: header, navigation and sign-out hold no data, so they render
+ * immediately and stay put while moving between pages. The access check is not here: every
+ * page and every server action calls `requireAdmin()` itself, and each page streams behind
+ * `loading.tsx`, so a navigation shows the loading state at once instead of waiting on the
+ * database.
+ */
+export default function PanelLayout({ children }: LayoutProps<"/admin">) {
   return (
     <>
       <header className="border-b border-line">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <Link
-            href="/admin"
-            className="-mx-2 flex min-h-10 items-center gap-2 rounded-control px-2 font-semibold"
-          >
+          <Link href="/admin" className="-mx-2 flex min-h-10 items-center gap-2 rounded-control px-2 font-semibold">
             <TAccountMark className="size-5 text-act" />
             Admin
           </Link>
@@ -45,9 +53,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
             <span className="sr-only">(opens in a new tab)</span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
-            <span className="hidden text-caption text-ink-muted sm:inline">
-              Signed in as {admin.login}
-            </span>
+            <Suspense fallback={null}>
+              <SignedInAs />
+            </Suspense>
             <ThemeToggle />
             <form action={signOutAction}>
               <button
@@ -70,25 +78,5 @@ async function Shell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </>
-  );
-}
-
-function ShellFallback() {
-  return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="mx-auto w-full max-w-7xl px-6 py-10 text-small text-ink-muted"
-    >
-      Checking your session…
-    </div>
-  );
-}
-
-export default function PanelLayout({ children }: LayoutProps<"/admin">) {
-  return (
-    <Suspense fallback={<ShellFallback />}>
-      <Shell>{children}</Shell>
-    </Suspense>
   );
 }

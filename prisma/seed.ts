@@ -165,11 +165,10 @@ async function main() {
         position,
       })),
     });
-    for (const project of projects) {
-      await tx.project.create({
-        data: { ...projectRowData(project.data), position: project.position },
-      });
-    }
+    // One query for all projects: against a remote database every statement is a network round trip.
+    await tx.project.createMany({
+      data: projects.map((project) => ({ ...projectRowData(project.data), position: project.position })),
+    });
     await tx.auditLog.create({
       data: {
         actor: "seed",
@@ -178,7 +177,7 @@ async function main() {
         summary: `${reset ? "Replaced all content with" : "Loaded"} the content files: ${projects.length} projects, ${organisations.length} organisations`,
       },
     });
-  });
+  }, { maxWait: 10_000, timeout: 60_000 });
 
   console.log(
     `Seeded ${projects.length} projects, ${organisations.length} organisations, ${certifications.length} certifications.`,

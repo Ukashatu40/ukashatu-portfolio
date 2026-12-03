@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 
-/** The admin reads cookies and the database on every request; it is never prerendered or prefetched as static. */
-export const instant = false;
-
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s | Admin" },
   robots: { index: false, follow: false },

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -42,6 +43,9 @@ export async function getAdmin(): Promise<Admin | null> {
   if (!isDatabaseConfigured()) return null;
   const token = await sessionToken();
   if (!token) return null;
+  // The session lookup is a database query and reads the clock; Next.js can't tell either is
+  // request-time I/O, so say so. During a request this resolves at once.
+  await io();
   const session = await findSession(token);
   if (!session || !allowedGithubIds().has(session.githubId)) return null;
   return { githubId: session.githubId, login: session.githubLogin };

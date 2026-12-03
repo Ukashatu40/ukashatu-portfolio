@@ -20,7 +20,12 @@ export function getDb(): PrismaClient {
   }
   if (!globalForPrisma.prisma) {
     const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 5 });
-    globalForPrisma.prisma = new PrismaClient({ adapter });
+    globalForPrisma.prisma = new PrismaClient({
+      adapter,
+      // Prisma's 5 s default is tight for a hosted database far away: an admin save that renames a
+      // project runs ten or more statements, each a network round trip.
+      transactionOptions: { maxWait: 10_000, timeout: 20_000 },
+    });
   }
   return globalForPrisma.prisma;
 }
